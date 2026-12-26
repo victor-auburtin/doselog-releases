@@ -1,0 +1,22 @@
+---
+---
+$brand-color: #0B7A85;
+@import "minima";
+
+.btn-dl {
+  display: inline-block;
+  background: #0B7A85;
+  color: #fff !important;
+  font-weight: 600;
+  padding: 12px 20px;
+  border-radius: 12px;
+  text-decoration: none !important;
+  margin: 6px 0 10px;
+}
+.note {
+  background: #E4F1F2;
+  border: 1px solid #DCE5E7;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 0.95em;
+}
