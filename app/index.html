@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B7A85">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Doselog web</title>
+<style>
+:root{--bg:#F2F5F6;--card:#fff;--ink:#14282C;--muted:#5F7479;--line:#DCE5E7;--accent:#0B7A85;--accent-ink:#fff;--ok:#1E8E5A;--late:#C2432F;--warn:#B7791F;--soft:#E4F1F2}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1A1C;--card:#172629;--ink:#E6F0F1;--muted:#93A9AD;--line:#27393D;--accent:#35B7C4;--accent-ink:#06191B;--ok:#4CC38A;--late:#F0806C;--warn:#E3B04B;--soft:#1D3236;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header{padding:calc(14px + env(safe-area-inset-top)) 16px 6px;max-width:640px;margin:auto}
+h1{font-size:22px;margin:0}
+.sub{color:var(--muted);font-size:14px}
+main{max-width:640px;margin:auto;padding:8px 16px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:17px;margin:0}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted);font-size:14px}
+.banner{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--muted)}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 14px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.danger{color:var(--late)}
+button.small{padding:6px 10px;font-size:14px}
+button:disabled{opacity:.5}
+.slot{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:12px;background:none;width:100%;text-align:left}
+.slot .box{width:26px;height:26px;border-radius:8px;border:2px solid var(--muted);display:grid;place-items:center;flex:none;font-weight:700}
+.slot.done .box{background:var(--ok);border-color:var(--ok);color:#fff}
+.slot.late .box{border-color:var(--late)}
+.tag{display:inline-block;background:var(--soft);border-radius:99px;padding:2px 10px;font-size:13px;margin:2px 4px 2px 0}
+.chip{border-radius:99px;padding:4px 12px;font-size:14px}
+.state-ok{color:var(--ok);font-weight:600}.state-wait{color:var(--muted)}.state-lim{color:var(--late);font-weight:600}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav div{display:flex;max-width:640px;width:100%}
+nav button{flex:1;border:0;border-radius:0;background:none;padding:12px 4px;font-size:13px;color:var(--muted)}
+nav button.on{color:var(--accent);font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .h{font-size:12px;color:var(--muted);text-align:center}
+.cal button{padding:6px 0;min-height:48px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:14px}
+.cal button.sel{outline:2px solid var(--accent)}
+.cal button.today{border-color:var(--accent)}
+.dots{display:flex;gap:3px;height:6px}.dots i{width:6px;height:6px;border-radius:50%;display:block}
+.d-t{background:var(--accent)}.d-a{background:var(--warn)}.d-n{background:var(--muted)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:var(--card);width:100%;max-width:640px;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;width:100%}
+textarea{min-height:70px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">Doselog</h1><div class="sub" id="sub"></div></header>
+<main id="main"></main>
+<nav><div id="nav"></div></nav>
+<script>
+"use strict";
+const KEY="doselog-web-v1";
+const APK="https://github.com/victor-auburtin/doselog-releases/releases/latest/download/doselog.apk";
+const PRIVACY="https://victor-auburtin.github.io/doselog-releases/confidentialite.html";
+const DAY=864e5;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const dkey=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const dateOf=ts=>dkey(new Date(ts));
+const todayKey=()=>dkey(new Date());
+const parseD=k=>{const[y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d)};
+const slotMs=(k,t)=>{const[y,m,d]=k.split("-").map(Number),[h,mi]=t.split(":").map(Number);return new Date(y,m-1,d,h,mi).getTime()};
+const fmtTime=ts=>{const d=new Date(ts);return pad(d.getHours())+":"+pad(d.getMinutes())};
+const fmtDate=k=>parseD(k).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+const fmtHM=ms=>{const m=Math.max(0,Math.round(ms/6e4));if(m<60)return m+" min";return Math.floor(m/60)+" h "+pad(m%60)};
+const fmtMg=n=>(n>=1000?(n/1000).toLocaleString("fr-FR",{maximumFractionDigits:2})+" g":n+" mg");
+const tagsOf=s=>[...new Set([...(s||"").matchAll(/#([\p{L}\p{N}_-]+)/gu)].map(m=>m[1].toLowerCase()))];
+const TIME_RE=/^([01]\d|2[0-3]):[0-5]\d$/, DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
+
+/* ---------- données ---------- */
+const blank=()=>({app:"carnet-de-soins",v:1,rev:0,paraMax:4000,treatments:[],analgesics:[],analgLog:[],entries:[],intakes:{},notes:{}});
+function norm(o){
+  if(!o||typeof o!=="object")throw new Error("format");
+  const b=blank();
+  for(const k of["treatments","analgesics","analgLog","entries"])b[k]=(Array.isArray(o[k])?o[k]:[]).filter(x=>x&&typeof x==="object");
+  b.treatments.forEach(t=>{t.id=String(t.id||uid());t.name=String(t.name||"Sans nom");t.dose=String(t.dose||"");
+    t.times=(Array.isArray(t.times)?t.times:[]).filter(s=>TIME_RE.test(s)).sort();t.active=t.active!==false;
+    for(const f of["since","until","pauseFrom","pauseTo"])t[f]=DATE_RE.test(t[f]||"")?t[f]:"";
+    t.everyDays=Math.min(365,Math.max(1,parseInt(t.everyDays)||1));t.rhythm=["week","month"].includes(t.rhythm)?t.rhythm:"days";
+    t.slotDoses=t.slotDoses&&typeof t.slotDoses==="object"?t.slotDoses:{};});
+  b.analgesics.forEach(a=>{a.id=String(a.id||uid());a.name=String(a.name||"Sans nom");a.dose=String(a.dose||"");a.intervalH=Number(a.intervalH)>0?Number(a.intervalH):6;a.max24=a.max24?parseInt(a.max24):null;a.paraMg=parseInt(a.paraMg)||0});
+  b.analgLog=b.analgLog.filter(l=>Number.isFinite(Number(l.ts))).map(l=>({id:String(l.id||uid()),aid:String(l.aid||""),ts:Number(l.ts),note:String(l.note||""),pain:Number.isInteger(l.pain)&&l.pain>=0&&l.pain<=10?l.pain:null,dose:String(l.dose||""),paraMg:Number.isFinite(l.paraMg)?l.paraMg:null}));
+  b.entries=b.entries.filter(e=>Number.isFinite(Number(e.ts))).map(e=>({id:String(e.id||uid()),ts:Number(e.ts),note:String(e.note||""),pain:Number.isInteger(e.pain)&&e.pain>=0&&e.pain<=10?e.pain:null}));
+  b.intakes=o.intakes&&typeof o.intakes==="object"?o.intakes:{};
+  b.notes=o.notes&&typeof o.notes==="object"?o.notes:{};
+  b.paraMax=Number(o.paraMax)>0?Number(o.paraMax):4000;b.rev=Number(o.rev)||0;
+  return b;
+}
+let D=(()=>{try{const s=localStorage.getItem(KEY);if(s)return norm(JSON.parse(s))}catch(e){}return blank()})();
+function save(){D.rev=Date.now();try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast("Enregistrement impossible : stockage bloqué ou plein")}render()}
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+
+/* ---------- logique (équivalente à l'app Android) ---------- */
+const isPaused=(t,k)=>!!t.pauseFrom&&k>=t.pauseFrom&&(!t.pauseTo||k<=t.pauseTo);
+const doseAt=(t,time)=>(t.slotDoses&&t.slotDoses[time])||t.dose;
+function occurs(t,k){
+  if(isPaused(t,k)||!t.active||(t.since&&t.since>k)||(t.until&&t.until<k))return false;
+  const day=parseD(k),start=t.since?parseD(t.since):null,utc=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
+  if(t.rhythm==="week"){
+    const dow=(day.getDay()+6)%7;if(!((t.weekMask||0)&(1<<dow)))return false;
+    if((t.everyWeeks||1)>1&&start){const mon=d=>utc(d)-((d.getDay()+6)%7)*DAY;const w=Math.round((mon(day)-mon(start))/(7*DAY));if(w<0||w%t.everyWeeks)return false}
+  }else if(t.rhythm==="month"){
+    const len=new Date(day.getFullYear(),day.getMonth()+1,0).getDate();if(day.getDate()!==Math.min(t.monthDay||1,len))return false;
+    if((t.everyMonths||1)>1&&start){const m=(day.getFullYear()-start.getFullYear())*12+day.getMonth()-start.getMonth();if(m<0||m%t.everyMonths)return false}
+  }else if(t.everyDays>1&&start){const dd=Math.round((utc(day)-utc(start))/DAY);if(dd<0||dd%t.everyDays)return false}
+  return true;
+}
+const planned=k=>D.treatments.flatMap(t=>occurs(t,k)?t.times.map(time=>({t,time})):[]).sort((a,b)=>a.time.localeCompare(b.time)||a.t.name.localeCompare(b.t.name));
+const ikey=(t,time)=>t.id+"|"+time;
+const taken=(k,t,time)=>(D.intakes[k]||{})[ikey(t,time)];
+function toggle(k,tid,time){
+  const t=D.treatments.find(x=>x.id===tid),key=ikey(t,time);
+  const m=D.intakes[k]=D.intakes[k]||{};
+  if(m[key])delete m[key];else m[key]=k===todayKey()?Date.now():slotMs(k,time);
+  if(!Object.keys(m).length)delete D.intakes[k];
+  save();
+}
+function calcA(a,now){
+  const logs=D.analgLog.filter(l=>l.aid===a.id).sort((x,y)=>x.ts-y.ts),last=logs.length?logs[logs.length-1].ts:null;
+  const in24=logs.filter(l=>l.ts>now-DAY);let avail=last!=null?last+Math.round(a.intervalH*36e5):0,limit=false;
+  if(a.max24&&in24.length>=a.max24){const lim=in24[in24.length-a.max24].ts+DAY;if(lim>avail){avail=lim;limit=true}}
+  return{logs,last,in24,avail,limit,ready:now>=avail};
+}
+function paraTotal(now){let n=0;for(const l of D.analgLog){if(l.ts<=now-DAY)continue;const a=D.analgesics.find(x=>x.id===l.aid);if(a&&a.paraMg>0)n+=l.paraMg??a.paraMg}return n}
+function topTags(){const c={};[...D.analgLog,...D.entries].forEach(x=>tagsOf(x.note).forEach(t=>c[t]=(c[t]||0)+1));return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,8)}
+
+/* ---------- fenêtres ---------- */
+function sheet(html,onSubmit,opts={}){
+  const o=document.createElement("div");o.className="overlay";
+  o.innerHTML='<form class="sheet" autocomplete="off">'+html+'</form>';
+  const f=o.firstChild;document.body.appendChild(o);
+  const close=()=>o.remove();
+  o.addEventListener("click",e=>{if(e.target===o)close()});
+  f.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;
+    if(b.dataset.act==="close"){close()}
+    else if(b.dataset.act==="del"&&opts.onDelete){opts.onDelete();close()}
+    else if(b.dataset.act==="tag"){const ta=f.querySelector("[name=note]");ta.value=(ta.value+" #"+b.dataset.tag).trim()+" "}
+    else if(opts.onAct)opts.onAct(b.dataset.act,f,close)});
+  f.addEventListener("submit",e=>{e.preventDefault();const r=onSubmit(new FormData(f),f);if(r!==false)close()});
+  return f;
+}
+const dtLocal=ts=>{const d=new Date(ts);return dkey(d)+"T"+pad(d.getHours())+":"+pad(d.getMinutes())};
+const painOpts=p=>'<option value="">—</option>'+Array.from({length:11},(_,i)=>`<option value="${i}"${p===i?" selected":""}>${i} / 10</option>`).join("");
+const tagChips=()=>topTags().map(t=>`<button type="button" class="chip small" data-act="tag" data-tag="${esc(t)}">#${esc(t)}</button>`).join(" ");
+const btnRow=(del)=>`<div class="row"><button type="button" data-act="close">Annuler</button>${del?'<button type="button" class="danger" data-act="del">Supprimer</button>':""}<span class="grow"></span><button class="primary">Enregistrer</button></div>`;
+
+function intakeSheet(kind,item,aid){
+  const a=kind==="analg"?D.analgesics.find(x=>x.id===(item?item.aid:aid)):null;
+  const ts=item?item.ts:Date.now();
+  sheet(`<h2 style="margin:0">${kind==="analg"?esc(a?a.name:"Prise"):"Note sans prise"}</h2>
+    <label>Date et heure<input type="datetime-local" name="when" value="${dtLocal(ts)}" required></label>
+    <label>Douleur<select name="pain">${painOpts(item?item.pain:null)}</select></label>
+    <label>Commentaire (#mots-clés)<textarea name="note">${esc(item?item.note:"")}</textarea></label>
+    <div>${tagChips()}</div>${btnRow(!!item)}`,
+  fd=>{
+    const t=new Date(fd.get("when")).getTime();if(!Number.isFinite(t)){toast("Date invalide");return false}
+    const pain=fd.get("pain")===""?null:parseInt(fd.get("pain")),note=String(fd.get("note")||"").trim().slice(0,500);
+    if(kind==="note"){if(!note&&pain===null){toast("Ajoutez un texte ou une douleur");return false}
+      if(item){Object.assign(item,{ts:t,pain,note})}else D.entries.push({id:uid(),ts:t,note,pain})}
+    else if(item){Object.assign(item,{ts:t,pain,note})}
+    else D.analgLog.push({id:uid(),aid:a.id,ts:t,note,pain,dose:a.dose,paraMg:null});
+    save();
+  },{onDelete:()=>{if(kind==="note")D.entries=D.entries.filter(x=>x!==item);else D.analgLog=D.analgLog.filter(x=>x!==item);save()}});
+}
+function analgSheet(a){
+  sheet(`<h2 style="margin:0">${a?"Modifier":"Ajouter"} un antalgique</h2>
+    <label>Nom<input name="name" required maxlength="80" value="${esc(a?a.name:"")}"></label>
+    <label>Dose (texte libre)<input name="dose" maxlength="40" value="${esc(a?a.dose:"")}"></label>
+    <label>Délai minimum entre deux prises (heures)<input name="h" type="number" step="0.5" min="0.5" required value="${a?a.intervalH:6}"></label>
+    <label>Maximum de prises sur 24 h (vide = aucun)<input name="max" type="number" min="1" value="${a&&a.max24?a.max24:""}"></label>
+    <label>Paracétamol par prise, en mg (0 = non)<input name="para" type="number" min="0" value="${a?a.paraMg:0}"></label>
+    ${btnRow(!!a)}`,
+  fd=>{const v={name:String(fd.get("name")).trim(),dose:String(fd.get("dose")).trim(),intervalH:Math.max(.5,Number(fd.get("h"))||6),max24:fd.get("max")?parseInt(fd.get("max")):null,paraMg:parseInt(fd.get("para"))||0};
+    if(a)Object.assign(a,v);else D.analgesics.push({id:uid(),note:"",...v});save()},
+  {onDelete:()=>{if(confirm("Supprimer cet antalgique ? Les prises passées restent dans l'historique brut mais ne seront plus affichées.")){D.analgesics=D.analgesics.filter(x=>x!==a);save()}}});
+}
+function treatSheet(t){
+  const adv=t&&t.rhythm!=="days";
+  sheet(`<h2 style="margin:0">${t?"Modifier":"Ajouter"} un traitement</h2>
+    <label>Nom<input name="name" required maxlength="80" value="${esc(t?t.name:"")}"></label>
+    <label>Dose<input name="dose" maxlength="40" value="${esc(t?t.dose:"")}"></label>
+    <label>Heures de prise (séparées par des virgules)<input name="times" placeholder="08:00, 20:00" value="${esc(t?t.times.join(", "):"08:00")}"></label>
+    ${adv?'<div class="banner">Rythme avancé (jours de la semaine ou du mois) défini dans l\'app Android : conservé tel quel.</div>':`<label>Tous les … jours<input name="every" type="number" min="1" max="365" value="${t?t.everyDays:1}"></label>`}
+    <label>Du<input name="since" type="date" value="${t?t.since:""}"></label>
+    <label>Au (facultatif)<input name="until" type="date" value="${t?t.until:""}"></label>
+    <label>Pause à partir du<input name="pf" type="date" value="${t?t.pauseFrom:""}"></label>
+    <label>Fin de pause (facultatif)<input name="pt" type="date" value="${t?t.pauseTo:""}"></label>
+    <label style="flex-direction:row;align-items:center;gap:8px"><input name="active" type="checkbox" style="width:auto" ${!t||t.active?"checked":""}> Actif</label>
+    ${btnRow(!!t)}`,
+  fd=>{
+    const times=[...new Set(String(fd.get("times")).split(/[,\s;]+/).map(s=>s.trim()).filter(Boolean).map(s=>/^\d:/.test(s)?"0"+s:s))].sort();
+    if(!times.length||times.some(s=>!TIME_RE.test(s))){toast("Heures invalides (ex. 08:00, 20:00)");return false}
+    const v={name:String(fd.get("name")).trim(),dose:String(fd.get("dose")).trim(),times,since:fd.get("since")||"",until:fd.get("until")||"",pauseFrom:fd.get("pf")||"",pauseTo:fd.get("pf")?(fd.get("pt")||""):"",active:fd.get("active")==="on"};
+    if(!adv)v.everyDays=Math.max(1,parseInt(fd.get("every"))||1);
+    if(t){v.slotDoses=Object.fromEntries(Object.entries(t.slotDoses||{}).filter(([k])=>times.includes(k)));Object.assign(t,v)}
+    else D.treatments.push({id:uid(),note:"",rhythm:"days",everyDays:1,slotDoses:{},...v});
+    save();
+  },{onDelete:()=>{if(confirm("Supprimer ce traitement ?")){D.treatments=D.treatments.filter(x=>x!==t);save()}}});
+}
+
+/* ---------- écrans ---------- */
+let tab="today",calMonth=todayKey().slice(0,7),calSel=todayKey();
+const TABS=[["today","Aujourd'hui"],["analg","Antalgiques"],["cal","Calendrier"],["set","Réglages"]];
+const slotHtml=(k,s)=>{const ts=taken(k,s.t,s.time),late=!ts&&k===todayKey()&&slotMs(k,s.time)<Date.now()-36e5,d=doseAt(s.t,s.time);
+  return `<button class="slot ${ts?"done":late?"late":""}" data-toggle="${esc(s.t.id)}" data-time="${s.time}" data-date="${k}"><span class="box">${ts?"✓":""}</span><span class="grow"><b>${esc(s.t.name)}</b>${d?` <span class="muted">· ${esc(d)}</span>`:""}<br><span class="muted">${s.time}${ts?" · pris à "+fmtTime(ts):late?" · en retard":""}</span></span></button>`};
+
+function viewToday(){
+  const k=todayKey(),pl=planned(k),now=Date.now();
+  const nxt=pl.find(s=>!taken(k,s.t,s.time)&&slotMs(k,s.time)>=now-36e5);
+  const done=pl.filter(s=>taken(k,s.t,s.time)).length;
+  $("#sub").textContent=fmtDate(k);
+  return `<div class="banner">Version web limitée : pas de rappels automatiques et données stockées dans ce navigateur. Exportez-les régulièrement (Réglages). Pour les rappels : <a href="${APK}">appli Android</a>.</div>
+  <div class="card"><h2>Prises du jour ${pl.length?`<span class="muted">· ${done}/${pl.length}</span>`:""}</h2>
+    ${nxt?`<div class="muted">Prochaine : ${nxt.time} · ${esc(nxt.t.name)}</div>`:""}
+    ${pl.length?pl.map(s=>slotHtml(k,s)).join(""):'<div class="muted">Aucun traitement prévu aujourd\'hui.</div>'}</div>
+  <div class="card"><h2>Mes traitements</h2>
+    ${D.treatments.map(t=>`<div class="row"><div class="grow"><b>${esc(t.name)}</b>${t.dose?` · ${esc(t.dose)}`:""}<div class="muted">${t.times.join(" · ")}${!t.active?" · désactivé":isPaused(t,k)?" · en pause":""}</div></div><button class="small" data-edit-t="${esc(t.id)}">Modifier</button></div>`).join("")||'<div class="muted">Aucun traitement.</div>'}
+    <button class="primary" data-add-t>Ajouter un traitement</button></div>`;
+}
+function viewAnalg(){
+  const now=Date.now(),tot=paraTotal(now);$("#sub").textContent="Délais et plafonds sur 24 h";
+  const cards=D.analgesics.map(a=>{const c=calcA(a,now);
+    const st=c.ready?'<span class="state-ok">Prise possible</span>':c.limit?`<span class="state-lim">Plafond 24 h · possible dans ${fmtHM(c.avail-now)}</span>`:`<span class="state-wait">Possible dans ${fmtHM(c.avail-now)}</span>`;
+    const over=a.paraMg>0&&tot+a.paraMg>D.paraMax;
+    return `<div class="card"><div class="row"><div class="grow"><h2>${esc(a.name)}${a.dose?` <span class="muted">· ${esc(a.dose)}</span>`:""}</h2>${st}
+      <div class="muted">${c.in24.length} prise${c.in24.length>1?"s":""} sur 24 h${a.max24?" / "+a.max24:""}${c.last?" · dernière à "+fmtTime(c.last):""}</div></div>
+      <button class="small" data-edit-a="${esc(a.id)}">Modifier</button></div>
+      ${over?`<div class="state-lim">Cette prise dépasserait le plafond de paracétamol.</div>`:""}
+      <button class="primary" data-take="${esc(a.id)}">Noter une prise</button>
+      ${c.logs.slice(-3).reverse().map(l=>`<button class="slot" data-edit-l="${esc(l.id)}"><span class="grow">${dateOf(l.ts)===todayKey()?"Aujourd'hui":fmtDate(dateOf(l.ts))} à ${fmtTime(l.ts)}${l.pain!=null?` · douleur ${l.pain}/10`:""}${l.note?`<br><span class="muted">${esc(l.note)}</span>`:""}</span></button>`).join("")}</div>`}).join("");
+  return `${tot||D.analgesics.some(a=>a.paraMg>0)?`<div class="card"><h2>Paracétamol (24 h)</h2><div class="bar"><i style="width:${Math.min(100,tot/D.paraMax*100)}%"></i></div><div class="muted">${fmtMg(tot)} sur ${fmtMg(D.paraMax)}</div></div>`:""}
+  ${cards||'<div class="card muted">Aucun antalgique. Ajoutez-en un pour suivre les délais.</div>'}
+  <button data-add-a>Ajouter un antalgique</button>
+  <div class="card"><h2>Note sans prise</h2><div class="muted">Symptôme, douleur, événement, avec heure et #mots-clés.</div><button class="primary" data-note>Noter maintenant</button>
+    ${[...D.entries].sort((a,b)=>b.ts-a.ts).slice(0,5).map(e=>`<button class="slot" data-edit-e="${esc(e.id)}"><span class="grow">${fmtDate(dateOf(e.ts))} à ${fmtTime(e.ts)}${e.pain!=null?` · douleur ${e.pain}/10`:""}${e.note?`<br><span class="muted">${esc(e.note)}</span>`:""}</span></button>`).join("")}</div>`;
+}
+function viewCal(){
+  const[y,m]=calMonth.split("-").map(Number),first=new Date(y,m-1,1),len=new Date(y,m,0).getDate(),off=(first.getDay()+6)%7;
+  $("#sub").textContent=first.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  let cells="";for(let i=0;i<off;i++)cells+="<span></span>";
+  for(let d=1;d<=len;d++){const k=y+"-"+pad(m)+"-"+pad(d);
+    const hasT=planned(k).length>0||Object.keys(D.intakes[k]||{}).length>0,hasA=D.analgLog.some(l=>dateOf(l.ts)===k),hasN=D.entries.some(e=>dateOf(e.ts)===k)||!!D.notes[k];
+    cells+=`<button data-day="${k}" class="${k===calSel?"sel":""} ${k===todayKey()?"today":""}">${d}<span class="dots">${hasT?'<i class="d-t"></i>':""}${hasA?'<i class="d-a"></i>':""}${hasN?'<i class="d-n"></i>':""}</span></button>`}
+  const pl=planned(calSel),logs=D.analgLog.filter(l=>dateOf(l.ts)===calSel).sort((a,b)=>a.ts-b.ts),ens=D.entries.filter(e=>dateOf(e.ts)===calSel).sort((a,b)=>a.ts-b.ts);
+  return `<div class="card"><div class="row"><button data-month="-1">‹</button><span class="grow" style="text-align:center"><b>${first.toLocaleDateString("fr-FR",{month:"long",year:"numeric"})}</b></span><button data-month="1">›</button></div>
+    <div class="cal">${["L","M","M","J","V","S","D"].map(x=>`<span class="h">${x}</span>`).join("")}${cells}</div>
+    <div class="muted"><span class="tag"><span class="dots" style="display:inline-flex"><i class="d-t"></i></span> traitements</span><span class="tag"><span class="dots" style="display:inline-flex"><i class="d-a"></i></span> antalgiques</span><span class="tag"><span class="dots" style="display:inline-flex"><i class="d-n"></i></span> notes</span></div></div>
+  <div class="card"><h2>${fmtDate(calSel)}</h2>
+    ${pl.map(s=>slotHtml(calSel,s)).join("")||'<div class="muted">Aucun traitement prévu.</div>'}
+    ${logs.map(l=>{const a=D.analgesics.find(x=>x.id===l.aid);return `<button class="slot" data-edit-l="${esc(l.id)}"><span class="grow"><b>${esc(a?a.name:"Antalgique")}</b> · ${fmtTime(l.ts)}${l.pain!=null?` · douleur ${l.pain}/10`:""}${l.note?`<br><span class="muted">${esc(l.note)}</span>`:""}</span></button>`}).join("")}
+    ${ens.map(e=>`<button class="slot" data-edit-e="${esc(e.id)}"><span class="grow"><b>Note</b> · ${fmtTime(e.ts)}${e.pain!=null?` · douleur ${e.pain}/10`:""}${e.note?`<br><span class="muted">${esc(e.note)}</span>`:""}</span></button>`).join("")}
+    <label>Note du jour<textarea id="dayNote" maxlength="1000">${esc(D.notes[calSel]||"")}</textarea></label><button data-savenote>Enregistrer la note</button></div>`;
+}
+function viewSet(){
+  $("#sub").textContent="Données et à propos";
+  return `<div class="card"><h2>Sauvegarde</h2><div class="muted">Vos données sont dans ce navigateur uniquement. Vider les données du navigateur les efface : exportez régulièrement. Le fichier est compatible avec l'appli Android.</div>
+    <button class="primary" data-export>Exporter (JSON)</button><button data-csv>Exporter prises et notes (CSV)</button>
+    <label>Importer un fichier JSON<input type="file" id="imp" accept=".json,application/json"></label>
+    <div class="muted">L'import <b>fusionne</b> avec vos données actuelles, sans doublon.</div></div>
+  <div class="card"><h2>Paracétamol</h2><label>Plafond sur 24 h (mg)<input id="pmax" type="number" min="500" step="100" value="${D.paraMax}"></label><button data-savepmax>Enregistrer</button></div>
+  <div class="card"><h2>Effacer</h2><button class="danger" data-reset>Tout supprimer sur cet appareil</button></div>
+  <div class="card"><h2>À propos</h2><div class="muted">Doselog web, version limitée. Cette application ne fournit ni diagnostic ni conseil médical et ne remplace pas l'avis d'un professionnel de santé. Aucune donnée n'est envoyée en ligne.</div>
+    <a href="${APK}">Télécharger l'appli Android (rappels, widgets, rapport PDF)</a><a href="${PRIVACY}">Politique de confidentialité</a></div>`;
+}
+function render(){
+  $("#nav").innerHTML=TABS.map(([k,l])=>`<button class="${tab===k?"on":""}" data-tab="${k}">${l}</button>`).join("");
+  const v={today:viewToday,analg:viewAnalg,cal:viewCal,set:viewSet}[tab]();
+  $("#ttl").textContent=TABS.find(x=>x[0]===tab)[1];
+  $("#main").innerHTML=v;
+}
+
+/* ---------- import / export ---------- */
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+const akey=a=>a.name.trim().toLowerCase()+"|"+a.dose.trim().toLowerCase();
+function merge(imp){
+  const idMap={},an=D.analgesics.map(a=>[akey(a),a]),by=new Map(an);
+  for(const a of imp.analgesics){const ex=by.get(akey(a));if(ex)idMap[a.id]=ex.id;else{D.analgesics.push(a);by.set(akey(a),a);idMap[a.id]=a.id}}
+  const ids=new Set(D.treatments.map(t=>t.id));imp.treatments.forEach(t=>{if(!ids.has(t.id))D.treatments.push(t)});
+  const seen=new Set(D.analgLog.map(l=>l.aid+"@"+l.ts));
+  imp.analgLog.forEach(l=>{l.aid=idMap[l.aid]||l.aid;if(!seen.has(l.aid+"@"+l.ts)){seen.add(l.aid+"@"+l.ts);D.analgLog.push(l)}});
+  const se=new Set(D.entries.map(e=>e.ts+"|"+e.note));imp.entries.forEach(e=>{if(!se.has(e.ts+"|"+e.note)){se.add(e.ts+"|"+e.note);D.entries.push(e)}});
+  for(const[d,m]of Object.entries(imp.intakes)){D.intakes[d]=Object.assign({},m,D.intakes[d]||{})}
+  for(const[d,n]of Object.entries(imp.notes)){if(!D.notes[d])D.notes[d]=n}
+}
+const csvCell=s=>{s=String(s??"");if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+function csv(){
+  const rows=[["Date","Heure","Type","Nom","Dose","Douleur","Commentaire"]];
+  D.analgLog.forEach(l=>{const a=D.analgesics.find(x=>x.id===l.aid);rows.push([dateOf(l.ts),fmtTime(l.ts),"Antalgique",a?a.name:"",l.dose||(a?a.dose:""),l.pain??"",l.note])});
+  D.entries.forEach(e=>rows.push([dateOf(e.ts),fmtTime(e.ts),"Note","","",e.pain??"",e.note]));
+  Object.entries(D.notes).forEach(([d,n])=>rows.push([d,"","Note du jour","","","",n]));
+  rows.sort((a,b)=>(a[0]+a[1]).localeCompare(b[0]+b[1]));
+  return "\ufeff"+rows.map(r=>r.map(csvCell).join(";")).join("\r\n");
+}
+
+/* ---------- événements ---------- */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.tab){tab=d.tab;render();window.scrollTo(0,0)}
+  else if(d.toggle){toggle(d.date,d.toggle,d.time)}
+  else if(d.addT!==undefined)treatSheet(null);
+  else if(d.editT)treatSheet(D.treatments.find(t=>t.id===d.editT));
+  else if(d.addA!==undefined)analgSheet(null);
+  else if(d.editA)analgSheet(D.analgesics.find(a=>a.id===d.editA));
+  else if(d.take){const a=D.analgesics.find(x=>x.id===d.take),c=calcA(a,Date.now());
+    if(!c.ready&&!confirm("Cette prise est avant le délai ou le plafond prévu. La noter quand même ?"))return;intakeSheet("analg",null,d.take)}
+  else if(d.editL)intakeSheet("analg",D.analgLog.find(l=>l.id===d.editL));
+  else if(d.note!==undefined)intakeSheet("note",null);
+  else if(d.editE)intakeSheet("note",D.entries.find(x=>x.id===d.editE));
+  else if(d.day){calSel=d.day;render()}
+  else if(d.month){const[y,m]=calMonth.split("-").map(Number),n=new Date(y,m-1+parseInt(d.month),1);calMonth=dkey(n).slice(0,7);render()}
+  else if(d.savenote!==undefined){const v=$("#dayNote").value.trim();if(v)D.notes[calSel]=v;else delete D.notes[calSel];save();toast("Note enregistrée")}
+  else if(d.export!==undefined)download("doselog-web-"+todayKey()+".json",JSON.stringify(D,null,1),"application/json");
+  else if(d.csv!==undefined)download("doselog-web-"+todayKey()+".csv",csv(),"text/csv");
+  else if(d.savepmax!==undefined){D.paraMax=Math.max(500,parseInt($("#pmax").value)||4000);save();toast("Plafond enregistré")}
+  else if(d.reset!==undefined){if(confirm("Tout supprimer sur cet appareil ? Pensez à exporter avant.")&&confirm("Dernière confirmation : effacer définitivement ?")){D=blank();save()}}
+});
+document.addEventListener("change",e=>{
+  if(e.target.id!=="imp"||!e.target.files[0])return;
+  const r=new FileReader();r.onload=()=>{try{const imp=norm(JSON.parse(r.result));merge(imp);save();toast("Import terminé")}catch(x){toast("Fichier non reconnu")}};r.readAsText(e.target.files[0]);
+});
+render();
+setInterval(()=>{if(!document.querySelector(".overlay")&&(tab==="today"||tab==="analg"))render()},60000);
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
