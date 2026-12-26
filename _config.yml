@@ -1,0 +1,13 @@
+title: Doselog
+description: Carnet personnel de suivi de traitements et d'antalgiques pour Android
+lang: fr
+theme: minima
+exclude:
+  - README.md
+header_pages:
+  - index.md
+  - installer.md
+  - web.md
+  - aide.md
+  - confidentialite.md
+  
