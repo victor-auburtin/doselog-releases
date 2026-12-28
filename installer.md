@@ -13,12 +13,12 @@ permalink: /installer.html
 
 ## Mettre à jour
 
-1. Dans l'appli : **Réglages > Exports > Sauvegarde JSON**, pour garder une copie de vos données.
+1. Dans l'appli : **Réglages > Exports > Créer une sauvegarde complète** (fichier JSON), pour garder une copie de vos données.
 2. Téléchargez la nouvelle version et ouvrez-la : elle s'installe **par-dessus** l'ancienne, vos données sont conservées.
-3. Ne désinstallez pas l'appli avant : la désinstallation efface les données (sauf si vous avez une sauvegarde automatique ou JSON).
+3. Ne désinstallez pas l'appli avant : la désinstallation efface les données (sauf si vous avez une sauvegarde automatique ou complète).
 
 ## Sauvegarder et restaurer
 
-Dans **Réglages**, choisissez un dossier de sauvegarde automatique : l'appli y enregistre une copie à chaque modification. Pour restaurer, utilisez « Restaurer » ou importez un fichier JSON.
+Dans **Réglages**, choisissez un dossier de sauvegarde automatique : l'appli y enregistre une copie à chaque modification. Pour restaurer, utilisez « Restaurer » ou rechargez une sauvegarde complète (fichier JSON) via « Importer ».
 
 <p class="note">Les installations hors Google Play pourront nécessiter, à partir de 2027, un enregistrement du développeur. Pour l'instant, rien à faire de votre côté.</p>

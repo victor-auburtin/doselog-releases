@@ -21,6 +21,6 @@ Toutes les versions et leurs nouveautés : [Releases](https://github.com/victor-
 - **Notes** sans prise d'antalgique, avec heure, douleur et mots-clés.
 - **Calendrier et statistiques** : par jour, semaine ou mois, par antalgique et par mot-clé.
 - **Widgets** : un antalgique (1×1 ou grand), une note, ou une grille redimensionnable.
-- **Exports** : sauvegarde JSON, CSV, texte, et rapport PDF à montrer au médecin. Sauvegarde automatique dans un dossier de votre choix.
+- **Exports** : sauvegarde complète (JSON), export tableur (CSV), texte, et rapport PDF à montrer au médecin. Sauvegarde automatique dans un dossier de votre choix.
 
 Pas d'application Android sous la main (iPhone, ordinateur) ? Voir la [version web](web.html), plus limitée.

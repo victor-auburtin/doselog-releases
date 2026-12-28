@@ -10,7 +10,7 @@ permalink: /aide.html
 
 **Les rappels ne sonnent pas.** Vérifiez, dans les réglages Android de Doselog, que les notifications et les alarmes sont autorisées et que l'économie de batterie ne bloque pas l'appli.
 
-**J'ai changé de téléphone.** Exportez la sauvegarde JSON sur l'ancien, installez Doselog sur le nouveau, puis importez le fichier dans Réglages.
+**J'ai changé de téléphone.** Créez une sauvegarde complète sur l'ancien (Réglages > Exports), installez Doselog sur le nouveau, puis rechargez-la dans Réglages > Importer (c'est un fichier JSON).
 
 **Je veux seulement voir mes données chez le médecin.** Dans Réglages > Exports, le rapport PDF résume la période choisie : observance, antalgiques, douleur, paracétamol, notes.
 
@@ -18,7 +18,7 @@ permalink: /aide.html
 
 Écrivez à **app.doselog@gmail.com** en précisant : le modèle du téléphone, la version Android, la version de Doselog (Réglages > À propos), ce que vous faisiez et ce qui s'est passé. Une capture d'écran aide beaucoup.
 
-<p class="note">N'envoyez jamais votre sauvegarde JSON publiquement ni par un canal non sûr : elle contient vos données de santé.</p>
+<p class="note">N'envoyez jamais votre sauvegarde complète (fichier JSON) publiquement ni par un canal non sûr : elle contient vos données de santé.</p>
 
 ## Confidentialité
 
